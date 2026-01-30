@@ -25,8 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
       loginScreen.offsetHeight;
       loginScreen.classList.add('visible');
       console.log('[v0] Mostrando pantalla de login');
-    }, 500);
-  }, 2000);
+    }, 300);
+  }, 500);
 
   // Validación en tiempo real del email
   emailInput.addEventListener('input', (e) => {

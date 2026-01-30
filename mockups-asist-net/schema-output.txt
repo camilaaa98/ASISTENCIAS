@@ -1,0 +1,38 @@
+=== SCHEMA DE instructores ===
+CREATE TABLE instructores (
+        id_usuario INTEGER PRIMARY KEY,
+        nombres TEXT NOT NULL,
+        apellidos TEXT NOT NULL,
+        correo TEXT NOT NULL,
+        telefono NUMERIC,
+        estado TEXT DEFAULT 'activo',
+        FOREIGN KEY(id_usuario) REFERENCES usuarios(id_usuario)
+    )
+
+=== SCHEMA DE asignacion_instructores ===
+CREATE TABLE asignacion_instructores (
+                id_asignacion INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_usuario TEXT NOT NULL,
+                numero_ficha TEXT NOT NULL,
+                dias_formacion TEXT NOT NULL,
+                hora_inicio TEXT NOT NULL,
+                hora_fin TEXT NOT NULL,
+                FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
+                FOREIGN KEY (numero_ficha) REFERENCES fichas(numero_ficha)
+            )
+
+=== SCHEMA DE biometria ===
+No existe
+
+=== SCHEMA DE asistencias ===
+CREATE TABLE asistencias (
+                id_asistencia INTEGER PRIMARY KEY AUTOINCREMENT,
+                documento_aprendiz TEXT NOT NULL,
+                numero_ficha TEXT NOT NULL,
+                fecha DATE NOT NULL,
+                estado TEXT NOT NULL DEFAULT 'Presente',
+                observaciones TEXT,
+                id_instructor INTEGER,
+                creado_en DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+

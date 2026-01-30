@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Controlador del Dashboard
  * Provee estadísticas y actividad reciente
@@ -6,11 +7,13 @@
 
 require_once __DIR__ . '/../config/Database.php';
 
-class DashboardController {
+class DashboardController
+{
     private $db;
     private $conn;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->db = new Database();
         $this->conn = $this->db->getConnection();
     }
@@ -18,7 +21,8 @@ class DashboardController {
     /**
      * Obtener estadísticas generales
      */
-    public function getStats() {
+    public function getStats()
+    {
         try {
             // Total de aprendices (sin filtro de estado ya que la columna no existe)
             $stmt = $this->conn->query("SELECT COUNT(*) as total FROM aprendices");
@@ -33,14 +37,41 @@ class DashboardController {
             $total_programas = $stmt->fetch()['total'];
 
             // Asistencia promedio (si no hay tabla asistencias, usar 0)
+            // Asistencia promedio real
             $asistencia_promedio = 0;
             try {
-                $stmt = $this->conn->query("SELECT COUNT(*) as total FROM asistencias");
-                if ($stmt->fetch()['total'] > 0) {
-                    $asistencia_promedio = 89; // Valor por defecto hasta tener datos reales
+                // 1. Calcular Total Esperado (Sumatoria de aprendices activos por cada sesión registrada)
+                // Una sesión se define por fecha y ficha
+                $sql_expected = "
+                    SELECT SUM(ficha_counts.cnt) as total_expected
+                    FROM (
+                        SELECT DISTINCT a.fecha, ap.id_ficha
+                        FROM asistencias a
+                        JOIN aprendices ap ON a.id_aprendiz = ap.id_aprendiz
+                    ) as sessions
+                    JOIN (
+                        SELECT id_ficha, COUNT(*) as cnt
+                        FROM aprendices
+                        WHERE estado = 1
+                        GROUP BY id_ficha
+                    ) as ficha_counts ON sessions.id_ficha = ficha_counts.id_ficha
+                ";
+                $stmt = $this->conn->query($sql_expected);
+                $result_expected = $stmt->fetch();
+                $total_expected = $result_expected ? $result_expected['total_expected'] : 0;
+
+                // 2. Calcular Total Presentes (registros con tipo 'entrada' o 'completa')
+                $sql_present = "SELECT COUNT(*) as total_present FROM asistencias WHERE tipo IN ('entrada', 'completa')";
+                $stmt = $this->conn->query($sql_present);
+                $result_present = $stmt->fetch();
+                $total_present = $result_present ? $result_present['total_present'] : 0;
+
+                if ($total_expected > 0) {
+                    $asistencia_promedio = round(($total_present / $total_expected) * 100, 1);
                 }
             } catch (Exception $e) {
-                // Tabla asistencias no existe aún
+                // Si hay error (ej. tabla no existe), mantener en 0
+                error_log("Error calculando asistencia promedio: " . $e->getMessage());
                 $asistencia_promedio = 0;
             }
 
@@ -64,7 +95,8 @@ class DashboardController {
     /**
      * Obtener actividad reciente
      */
-    public function getRecentActivity() {
+    public function getRecentActivity()
+    {
         try {
             // Verificar si existe la tabla asistencias
             $stmt = $this->conn->query("SELECT name FROM sqlite_master WHERE type='table' AND name='asistencias'");
@@ -101,7 +133,7 @@ class DashboardController {
             $activity = $stmt->fetchAll();
 
             // Formatear los datos
-            $formatted_activity = array_map(function($item) {
+            $formatted_activity = array_map(function ($item) {
                 return [
                     'fecha' => $item['fecha'],
                     'numero_ficha' => $item['numero_ficha'],
@@ -128,7 +160,8 @@ class DashboardController {
     /**
      * Obtener actividad desde fichas (cuando no hay asistencias)
      */
-    private function getActivityFromFichas() {
+    private function getActivityFromFichas()
+    {
         try {
             $stmt = $this->conn->query("
                 SELECT 
@@ -146,7 +179,7 @@ class DashboardController {
 
             $activity = $stmt->fetchAll();
 
-            $formatted_activity = array_map(function($item) {
+            $formatted_activity = array_map(function ($item) {
                 return [
                     'fecha' => $item['fecha'],
                     'numero_ficha' => $item['numero_ficha'],
@@ -171,4 +204,3 @@ class DashboardController {
         }
     }
 }
-?>

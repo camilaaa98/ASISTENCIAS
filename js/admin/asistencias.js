@@ -1,121 +1,115 @@
 /**
- * Gestión de Asistencias - Validaciones y Datos
+ * Gestión de Asistencias - Admin
  */
 
-let asistenciasData = [];
+let todasAsistencias = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    cargarAsistencias();
-    configurarFiltros();
-    cargarFichasFiltro();
-    cargarInstructoresFiltro();
+    cargarFichas();
 });
 
-async function cargarFichasFiltro() {
+async function cargarFichas() {
     try {
-        const response = await fetch('api/test-fichas.php');
-        const result = await response.json();
-        if (result.success) {
-            const select = document.getElementById('filtroFicha');
-            if (select) {
-                select.innerHTML = '<option value="">Todas</option>';
-                result.data.forEach(f => {
-                    const option = document.createElement('option');
-                    option.value = f.numero_ficha;
-                    option.textContent = `${f.numero_ficha} - ${f.nombre_programa || 'Sin Programa'}`;
-                    select.appendChild(option);
-                });
-            }
-        }
-    } catch (error) { console.error(error); }
-}
+        const response = await fetch('api/fichas.php');
+        const fichas = await response.json();
 
-async function cargarInstructoresFiltro() {
-    try {
-        const response = await fetch('api/test-instructores.php');
-        const result = await response.json();
-        if (result.success) {
-            const select = document.getElementById('filtroInstructor');
-            if (select) {
-                select.innerHTML = '<option value="">Todos</option>';
-                result.data.forEach(i => {
-                    const option = document.createElement('option');
-                    option.value = i.id_usuario;
-                    option.textContent = `${i.nombre} ${i.apellido}`;
-                    select.appendChild(option);
-                });
-            }
-        }
-    } catch (error) { console.error(error); }
-}
+        const select = document.getElementById('filtroFicha');
+        select.innerHTML = '<option value="">Todas las fichas</option>';
 
-function configurarFiltros() {
-    const fechaInicio = document.getElementById('filtroFechaInicio');
-    const fechaFin = document.getElementById('filtroFechaFin');
-
-    if (!fechaInicio || !fechaFin) return;
-
-    // Establecer max fecha actual (no futuras)
-    const hoy = new Date().toISOString().split('T')[0];
-    fechaInicio.max = hoy;
-    fechaFin.max = hoy;
-
-    // Validar rangos
-    fechaInicio.addEventListener('change', () => {
-        // Validar no futura
-        if (fechaInicio.value > hoy) {
-            alert('No se pueden seleccionar fechas futuras');
-            fechaInicio.value = '';
-            return;
-        }
-        // Validar rango
-        if (fechaFin.value && fechaInicio.value > fechaFin.value) {
-            alert('La fecha de inicio no puede ser mayor a la fecha fin');
-            fechaInicio.value = '';
-        }
-    });
-
-    fechaFin.addEventListener('change', () => {
-        // Validar no futura
-        if (fechaFin.value > hoy) {
-            alert('No se pueden seleccionar fechas futuras');
-            fechaFin.value = '';
-            return;
-        }
-        // Validar rango
-        if (fechaInicio.value && fechaFin.value < fechaInicio.value) {
-            alert('La fecha fin no puede ser menor a la fecha de inicio');
-            fechaFin.value = '';
-        }
-    });
-}
-
-async function cargarAsistencias() {
-    try {
-        const response = await fetch('api/test-asistencias.php');
-        const result = await response.json();
-
-        if (result.success) {
-            asistenciasData = result.data;
-            mostrarAsistencias(asistenciasData);
-        }
+        fichas.forEach(f => {
+            const option = document.createElement('option');
+            option.value = f.numero_ficha;
+            option.textContent = `${f.numero_ficha} - ${f.nombre_programa || 'Programa sin nombre'}`;
+            select.appendChild(option);
+        });
     } catch (error) {
-        console.error('Error cargando asistencias:', error);
+        console.error('Error cargando fichas:', error);
     }
 }
 
-function mostrarAsistencias(datos) {
-    const tbody = document.querySelector('tbody');
+async function aplicarFiltros() {
+    const ficha = document.getElementById('filtroFicha').value;
+    const fechaInicio = document.getElementById('filtroFechaInicio').value;
+    const fechaFin = document.getElementById('filtroFechaFin').value;
 
-    if (!datos || datos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No hay registros de asistencia</td></tr>';
+    try {
+        let url = 'api/test-asistencias.php?';
+        if (ficha) url += `ficha=${ficha}&`;
+        if (fechaInicio) url += `fecha_inicio=${fechaInicio}&`;
+        if (fechaFin) url += `fecha_fin=${fechaFin}&`;
+
+        const response = await fetch(url);
+        const result = await response.json();
+
+        todasAsistencias = result.data || [];
+        mostrarAsistencias(todasAsistencias);
+    } catch (error) {
+        console.error('Error cargando asistencias:', error);
+        todasAsistencias = [];
+        mostrarAsistencias(todasAsistencias);
+    }
+}
+
+function mostrarAsistencias(asistencias) {
+    const tbody = document.getElementById('tablaAsistencias');
+
+    if (!asistencias || asistencias.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No se encontraron registros</td></tr>';
         return;
     }
 
-    // Renderizar datos...
+    tbody.innerHTML = asistencias.map(a => `
+        <tr>
+            <td>${a.fecha || 'N/A'}</td>
+            <td>${a.numero_ficha || 'N/A'}</td>
+            <td>${a.nombre_aprendiz || 'N/A'}</td>
+            <td>${a.nombre_instructor || 'N/A'}</td>
+            <td>
+                <span class="badge ${a.estado === 'Presente' ? 'badge-success' : a.estado === 'Ausente' ? 'badge-danger' : 'badge-warning'}">
+                    ${a.estado || 'N/A'}
+                </span>
+            </td>
+        </tr>
+    `).join('');
 }
 
 function exportarAsistencias() {
-    alert('Exportando asistencias...');
-    // Lógica de exportación similar a aprendices
+    if (todasAsistencias.length === 0) {
+        alert('No hay datos para exportar');
+        return;
+    }
+
+    let table = `
+        <table border="1">
+            <thead>
+                <tr style="background-color: #39A900; color: white;">
+                    <th>Fecha</th>
+                    <th>Ficha</th>
+                    <th>Aprendiz</th>
+                    <th>Instructor</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+    todasAsistencias.forEach(a => {
+        table += `
+            <tr>
+                <td>${a.fecha}</td>
+                <td>${a.numero_ficha}</td>
+                <td>${a.nombre_aprendiz}</td>
+                <td>${a.nombre_instructor}</td>
+                <td>${a.estado}</td>
+            </tr>
+        `;
+    });
+
+    table += '</tbody></table>';
+
+    const blob = new Blob([table], { type: 'application/vnd.ms-excel' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Reporte_Asistencias_${new Date().toISOString().split('T')[0]}.xls`;
+    link.click();
 }

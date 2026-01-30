@@ -1,0 +1,23 @@
+Current DIR: C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net
+Path (Local (Small)): C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net/database/Asistnet.db
+  -> EXISTS! Realpath: C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net\database\Asistnet.db
+  -> Size: 12288
+  -> Rows in horarios_formacion: 0
+--------------------------------------------------
+Path (Parent (Real?)): C:\wamp64\www\YanguasEjercicios\mockups-asist-net/database/Asistnet.db
+  -> EXISTS! Realpath: C:\wamp64\www\YanguasEjercicios\mockups-asist-net\database\Asistnet.db
+  -> Size: 700416
+  -> Rows in horarios_formacion: 1
+     -> Ficha: 2277866
+--------------------------------------------------
+Path (Database.php Path 1): C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net/api/config/../../../database/Asistnet.db
+  -> EXISTS! Realpath: C:\wamp64\www\YanguasEjercicios\mockups-asist-net\database\Asistnet.db
+  -> Size: 700416
+  -> Rows in horarios_formacion: 1
+     -> Ficha: 2277866
+--------------------------------------------------
+Path (Database.php Path 2): C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net/api/config/../../database/Asistnet.db
+  -> EXISTS! Realpath: C:\wamp64\www\YanguasEjercicios\mockups-asist-net\mockups-asist-net\database\Asistnet.db
+  -> Size: 12288
+  -> Rows in horarios_formacion: 0
+--------------------------------------------------

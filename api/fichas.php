@@ -6,6 +6,13 @@ try {
     $db = new Database();
     $conn = $db->getConnection();
     
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $query = "SELECT * FROM fichas";
+        $stmt = $conn->query($query);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        exit;
+    }
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = json_decode(file_get_contents('php://input'), true);
         

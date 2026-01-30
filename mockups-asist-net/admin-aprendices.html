@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionar Aprendices - AsistNet SENA</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="asi.png" alt="ASI Logo" style="height: 100px; width: auto; margin-bottom: 10px;">
+                <h3>AsistNet</h3>
+                <div class="sidebar-subtitle"
+                    style="text-align: center; color: rgba(255,255,255,0.7); font-size: 0.8rem;">Administrador</div>
+            </div>
+
+            <nav class="sidebar-menu">
+                <li class="menu-item">
+                    <a href="admin-dashboard.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-home"></i></div>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-usuarios.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-users"></i></div>
+                        <span>Gestionar Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item has-submenu open">
+                    <a href="#" class="menu-link active" onclick="toggleSubmenu(event, 'submenu-aprendices')">
+                        <div class="menu-icon"><i class="fas fa-user-graduate"></i></div>
+                        <span>Gestionar Aprendices</span>
+                        <i class="fas fa-chevron-down submenu-arrow"></i>
+                    </a>
+                    <ul class="submenu show" id="submenu-aprendices">
+                        <li><a href="#" onclick="mostrarSeccion(event, 'lista')" class="active"><i
+                                    class="fas fa-list"></i> Lista de Aprendices</a></li>
+                        <li><a href="#" onclick="mostrarSeccion(event, 'poblacion')"><i class="fas fa-users"></i> Tipo
+                                de Población</a></li>
+                        <li><a href="#" onclick="mostrarSeccion(event, 'excusas')"><i class="fas fa-file-alt"></i>
+                                Excusas</a></li>
+                        <li><a href="#" onclick="mostrarSeccion(event, 'planes')"><i class="fas fa-clipboard-list"></i>
+                                Planes de Mejoramiento</a></li>
+                        <li><a href="#" onclick="mostrarSeccion(event, 'inasistencias')"><i
+                                    class="fas fa-exclamation-triangle"></i> Inasistencias</a></li>
+                        <li><a href="#" onclick="mostrarSeccion(event, 'retardos')"><i class="fas fa-clock"></i>
+                                Retardos</a></li>
+                    </ul>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-programas.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-book"></i></div>
+                        <span>Gestionar Programas</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-fichas.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-chalkboard"></i></div>
+                        <span>Gestionar Fichas</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-asignaciones.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-calendar-alt"></i></div>
+                        <span>Asignar Instructores</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-asistencias.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-check-circle"></i></div>
+                        <span>Consultar Asistencias</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="admin-reportes.html" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-chart-bar"></i></div>
+                        <span>Generar Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="#" onclick="authSystem.logout()" class="menu-link">
+                        <div class="menu-icon"><i class="fas fa-sign-out-alt"></i></div>
+                        <span>Cerrar Sesión</span>
+                    </a>
+                </li>
+            </nav>
+            <div class="sidebar-footer"
+                style="margin-top: auto; padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center;">
+                <img src="logosena.png" alt="SENA Logo" style="height: 60px; width: auto; opacity: 0.9;">
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header" style="text-align: center; margin-bottom: 30px;">
+                <h1 class="content-title">Gestión de Aprendices</h1>
+                <p class="content-description">Administración completa de aprendices matriculados</p>
+            </div>
+
+            <!-- SECCIÓN: LISTA DE APRENDICES -->
+            <div id="seccion-lista" class="content-section active">
+                <!-- Filtros de Búsqueda -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <h3 class="card-title">Filtros</h3>
+                    </div>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 200px;">
+                            <input type="text" id="filtroSearch" class="form-control"
+                                placeholder="Nombre, documento o correo...">
+                        </div>
+                        <div style="width: 200px;">
+                            <select id="filtroFicha" class="form-control">
+                                <option value="">Todas las Fichas</option>
+                            </select>
+                        </div>
+                        <div style="width: 200px;">
+                            <select id="filtroEstado" class="form-control">
+                                <option value="">TODOS LOS ESTADOS</option>
+                                <option value="INDUCCION">INDUCCION</option>
+                                <option value="EN FORMACION">EN FORMACION</option>
+                                <option value="CANCELADO">CANCELADO</option>
+                                <option value="RETIRADO">RETIRADO</option>
+                                <option value="POR CERTIFICAR">POR CERTIFICAR</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla de Resultados -->
+                <div class="table-container animate-slide-in">
+                    <div class="table-header"
+                        style="padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee;">
+                        <h2 class="table-title" style="margin: 0;">Lista de Aprendices</h2>
+                        <div class="table-actions" style="display: flex; gap: 10px;">
+                            <button onclick="nuevoAprendiz()" class="btn-primary"
+                                style="width: auto; padding: 8px 15px;">+
+                                Nuevo Aprendiz</button>
+                            <button onclick="exportarAprendices()" class="btn-primary"
+                                style="width: auto; padding: 8px 15px; background: #2d8600;">📊 Exportar Excel</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper" style="overflow-x: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Documento</th>
+                                    <th>Nombres</th>
+                                    <th>Apellidos</th>
+                                    <th>Correo</th>
+                                    <th>Ficha</th>
+                                    <th>Población</th>
+                                    <th>Estado</th>
+                                    <th style="min-width: 100px;">Biometría</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaAprendices">
+                                <!-- Datos cargados por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="paginacion" class="pagination-container"
+                        style="display: flex; justify-content: center; margin-top: 20px;">
+                        <!-- Paginación cargada por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: TIPO DE POBLACIÓN (Estadísticas y Filtros) -->
+            <div id="seccion-poblacion" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Distribución por Tipo de Población</h3>
+                    </div>
+                    <div class="grid-stats"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; padding: 20px;">
+                        <div class="stat-card" onclick="filtrarPorPoblacion('mujer')"
+                            style="background: linear-gradient(135deg, #f8b4d9 0%, #f472b6 100%); color: #333; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-female"></i></div>
+                            <div class="stat-info">
+                                <h3>Mujer</h3>
+                                <p id="count-mujer">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('indigena')"
+                            style="background: linear-gradient(135deg, #A0522D 0%, #8B4513 100%); color: white; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-mountain"></i></div>
+                            <div class="stat-info">
+                                <h3>Indígena</h3>
+                                <p id="count-indigena">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('afrodescendiente')"
+                            style="background: linear-gradient(135deg, #8B4513 0%, #5D4037 100%); color: white; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-drum"></i></div>
+                            <div class="stat-info">
+                                <h3>Afrodescendiente</h3>
+                                <p id="count-afro">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('victima')"
+                            style="background: linear-gradient(135deg, #FF6B6B 0%, #EE5253 100%); color: white; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-hands-helping"></i></div>
+                            <div class="stat-info">
+                                <h3>Víctima</h3>
+                                <p id="count-victima">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('campesina')"
+                            style="background: linear-gradient(135deg, #6B8E23 0%, #556B2F 100%); color: white; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-seedling"></i></div>
+                            <div class="stat-info">
+                                <h3>Campesina</h3>
+                                <p id="count-campesina">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('rap')"
+                            style="background: linear-gradient(135deg, #FFD700 0%, #F1C40F 100%); color: #333; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-fist-raised"></i></div>
+                            <div class="stat-info">
+                                <h3>Rap</h3>
+                                <p id="count-rap">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card" onclick="filtrarPorPoblacion('discapacidad')"
+                            style="background: linear-gradient(135deg, #4A90E2 0%, #2980B9 100%); color: white; cursor: pointer;">
+                            <div class="stat-icon"><i class="fas fa-wheelchair"></i></div>
+                            <div class="stat-info">
+                                <h3>Discapacidad</h3>
+                                <p id="count-discapacidad">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placeholders para otras secciones -->
+            <div id="seccion-excusas" class="content-section">
+                <h3>Gestión de Excusas (En construcción)</h3>
+            </div>
+            <div id="seccion-planes" class="content-section">
+                <h3>Planes de Mejoramiento (En construcción)</h3>
+            </div>
+            <div id="seccion-inasistencias" class="content-section">
+                <h3>Reporte de Inasistencias (En construcción)</h3>
+            </div>
+            <div id="seccion-retardos" class="content-section">
+                <h3>Reporte de Retardos (En construcción)</h3>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Nuevo/Editar Aprendiz -->
+    <div class="modal-overlay" id="modalAprendiz">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitulo">Nuevo Aprendiz</h2>
+                <button class="modal-close" onclick="cerrarModal()">&times;</button>
+            </div>
+            <form id="formAprendiz" onsubmit="guardarAprendiz(event)">
+                <input type="hidden" id="aprendizId">
+
+                <div class="form-group">
+                    <label class="form-label">Tipo de Identificación *</label>
+                    <select id="tipoIdentificacion" class="form-control" required>
+                        <option value="CC">Cédula de Ciudadanía</option>
+                        <option value="TI">Tarjeta de Identidad</option>
+                        <option value="CE">Cédula de Extranjería</option>
+                        <option value="PEP">PEP</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Número de Documento *</label>
+                    <input type="text" id="documento" class="form-control" required
+                        placeholder="Número sin puntos ni comas"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Nombres *</label>
+                        <input type="text" id="nombres" class="form-control" required
+                            placeholder="Nombres del aprendiz">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Apellidos *</label>
+                        <input type="text" id="apellidos" class="form-control" required
+                            placeholder="Apellidos del aprendiz">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Correo Electrónico *</label>
+                    <input type="email" id="correo" class="form-control" required placeholder="ejemplo@correo.com">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Celular</label>
+                    <input type="tel" id="celular" class="form-control" placeholder="Solo números, máx 10 dígitos"
+                        maxlength="10" pattern="[0-9]+" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Ficha *</label>
+                        <select id="numeroFicha" class="form-control" required>
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Estado *</label>
+                        <select id="estado" class="form-control" required>
+                            <option value="INDUCCION">INDUCCION</option>
+                            <option value="EN FORMACION">EN FORMACION</option>
+                            <option value="CANCELADO">CANCELADO</option>
+                            <option value="RETIRADO">RETIRADO</option>
+                            <option value="POR CERTIFICAR">POR CERTIFICAR</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- NUEVO CAMPO: TIPO DE POBLACIÓN (CHECKBOXES) -->
+                <div class="form-group">
+                    <label class="form-label" style="display: block; margin-bottom: 10px;">Tipo de Población (Seleccione una o varias)</label>
+                    <div id="containerPoblacion" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; border: 1px solid #ccc; padding: 10px; border-radius: 5px; max-height: 150px; overflow-y: auto;">
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Mujer"> Mujer</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Indígena"> Indígena</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Afrodescendiente"> Afrodescendiente</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Víctima"> Víctima del Conflicto</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Campesina"> Pob. Campesina</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Rap"> RAP</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Discapacidad"> Discapacidad</label>
+                        <label style="display: flex; align-items: center; gap: 5px;"><input type="checkbox" name="poblacion[]" value="Otro"> Otro</label>
+                    </div>
+                </div>
+
+                <div class="modal-footer"
+                    style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                    <button type="button" onclick="cerrarModal()" class="btn-primary"
+                        style="background: #666;">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="https://unpkg.com/@vladmandic/human@3.3.5/dist/human.js" crossorigin="anonymous"></script>
+    <script>
+        window.addEventListener('load', function () {
+            if (typeof Human === 'undefined') {
+                console.error('ERROR: Human.js no se cargó desde el CDN');
+            } else {
+                console.log('✓ Human.js cargado correctamente desde CDN');
+            }
+        });
+    </script>
+    <script src="js/human-config.js"></script>
+    <script src="js/facial-recognition.js"></script>
+    <script src="js/facial-landmarks-draw.js"></script>
+    <!-- Scripts de aplicación -->
+    <script src="js/admin/aprendices.js"></script>
+    <script>
+        // Verificar autenticación
+        const user = authSystem.getCurrentUser();
+        if (!authSystem.isAuthenticated() || (user.rol !== 'admin' && user.rol !== 'administrador')) {
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+
+</html>

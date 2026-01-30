@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba Cambio de Estado</title>
+</head>
+
+<body>
+    <h1>Prueba de Cambio de Estado</h1>
+    <div id="resultado"></div>
+
+    <script>
+        // Prueba de cambio de estado
+        async function probarCambioEstado() {
+            const documento = '1003456789'; // Usar un documento real de tu base de datos
+            const nuevoEstado = 'CANCELADO';
+
+            try {
+                const response = await fetch('api/aprendices.php?documento=' + documento, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado: nuevoEstado })
+                });
+
+                const result = await response.json();
+
+                document.getElementById('resultado').innerHTML = `
+                    <h2>Respuesta del servidor:</h2>
+                    <pre>${JSON.stringify(result, null, 2)}</pre>
+                `;
+
+                if (result.success) {
+                    console.log('✓ Estado actualizado correctamente');
+                } else {
+                    console.error('✗ Error:', result.message);
+                }
+            } catch (error) {
+                console.error('Error en la solicitud:', error);
+                document.getElementById('resultado').innerHTML = `
+                    <h2 style="color: red;">Error:</h2>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+
+        // Ejecutar prueba automáticamente
+        probarCambioEstado();
+    </script>
+</body>
+
+</html>

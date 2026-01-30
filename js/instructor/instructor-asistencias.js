@@ -69,8 +69,89 @@ function configurarValidacionesFecha() {
  */
 async function cargarAsistencias() {
     try {
-        // Inicializar vacío
-        asistenciasData = [];
+        // 1. Obtener usuario actual
+        const currentUser = authSystem.getCurrentUser();
+        if (!currentUser) {
+            console.error('No hay usuario autenticado');
+            return;
+        }
+
+        let id_instructor = currentUser.id_instructor;
+
+        // Si no tiene id_instructor, intentar obtenerlo
+        if (!id_instructor && currentUser.id) {
+            const response = await fetch(`api/get-instructor-id.php?id_usuario=${currentUser.id}`);
+            const result = await response.json();
+            if (result.success && result.id_instructor) {
+                id_instructor = result.id_instructor;
+            }
+        }
+
+        if (!id_instructor) {
+            console.error('No se pudo obtener id_instructor');
+            return;
+        }
+
+        // 2. Cargar fichas asignadas al instructor
+        const responseFichas = await fetch(`api/instructor-asignaciones.php?id_instructor=${id_instructor}`);
+        const resultFichas = await responseFichas.json();
+
+        if (resultFichas.success && resultFichas.data) {
+            const fichas = resultFichas.data;
+            const selectFicha = document.getElementById('filtroFicha');
+            
+            // Poblar select de fichas
+            selectFicha.innerHTML = '<option value="">Todas las fichas</option>';
+            fichas.forEach(f => {
+                const option = document.createElement('option');
+                option.value = f.numero_ficha;
+                option.textContent = `${f.numero_ficha} - ${f.nombre_programa || 'Sin programa'}`;
+                selectFicha.appendChild(option);
+            });
+        }
+
+        // 3. Cargar todas las asistencias
+        const responseAsistencias = await fetch('api/test-asistencias.php');
+        const resultAsistencias = await responseAsistencias.json();
+
+        if (resultAsistencias.success && resultAsistencias.data) {
+            // Obtener números de fichas asignadas
+            const fichasAsignadas = resultFichas.data.map(f => String(f.numero_ficha));
+            
+            // Filtrar asistencias por fichas asignadas y agrupar
+            const asistenciasPorSesion = {};
+            
+            resultAsistencias.data.forEach(asistencia => {
+                const idFichaStr = String(asistencia.id_ficha);
+                
+                if (fichasAsignadas.includes(idFichaStr)) {
+                    const key = `${asistencia.fecha}_${asistencia.id_ficha}`;
+                    
+                    if (!asistenciasPorSesion[key]) {
+                        asistenciasPorSesion[key] = {
+                            fecha: asistencia.fecha,
+                            ficha: asistencia.id_ficha,
+                            presentes: 0,
+                            ausentes: 0,
+                            total: 0
+                        };
+                    }
+                    
+                    asistenciasPorSesion[key].total++;
+                    if (asistencia.tipo === 'entrada' || asistencia.tipo === 'completa') {
+                        asistenciasPorSesion[key].presentes++;
+                    } else {
+                        asistenciasPorSesion[key].ausentes++;
+                    }
+                }
+            });
+            
+            // Convertir a array y calcular porcentajes
+            asistenciasData = Object.values(asistenciasPorSesion).map(a => ({
+                ...a,
+                porcentaje: (a.presentes / (a.total || 1)) * 100
+            })).sort((a, b) => b.fecha.localeCompare(a.fecha));
+        }
 
         mostrarAsistencias(asistenciasData);
     } catch (error) {

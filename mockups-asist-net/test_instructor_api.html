@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test API Instructor</title>
+</head>
+
+<body>
+    <h1>Test de API instructor-fichas.php</h1>
+    <p>ID Usuario: <span id="userId"></span></p>
+    <button onclick="testAPI()">Probar API</button>
+    <pre id="resultado"></pre>
+
+    <script src="js/main.js"></script>
+    <script>
+        const user = authSystem.getCurrentUser();
+        if (user) {
+            document.getElementById('userId').textContent = user.id_usuario;
+        } else {
+            document.getElementById('userId').textContent = 'NO HAY USUARIO LOGUEADO';
+        }
+
+        async function testAPI() {
+            const user = authSystem.getCurrentUser();
+            if (!user) {
+                document.getElementById('resultado').textContent = 'ERROR: No hay usuario logueado';
+                return;
+            }
+
+            try {
+                const response = await fetch(`api/instructor-fichas.php?id_usuario=${user.id_usuario}`);
+                const text = await response.text();
+
+                document.getElementById('resultado').textContent =
+                    'Status: ' + response.status + '\n\n' +
+                    'Response:\n' + text;
+
+            } catch (error) {
+                document.getElementById('resultado').textContent = 'ERROR: ' + error.message;
+            }
+        }
+    </script>
+</body>
+
+</html>

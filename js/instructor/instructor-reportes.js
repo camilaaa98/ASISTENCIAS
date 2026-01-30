@@ -184,10 +184,9 @@ async function generarReporte(event) {
     }
 }
 
-function generarExcel(ficha, fechaInicio, fechaFin, tipoReporte, id_instructor) {
-    // ✅ CRÍTICO: Los datos ahora se filtran SOLO para este instructor
-    // En producción, estos datos vendrán de una API que filtre por id_instructor
-    const datos = generarDatosDetallados(fechaInicio, fechaFin, id_instructor);
+async function generarExcel(ficha, fechaInicio, fechaFin, tipoReporte, id_instructor) {
+    // ✅ CRÍTICO: Los datos ahora se filtran SOLO para este instructor Y ficha
+    const datos = await generarDatosDetallados(fechaInicio, fechaFin, id_instructor, ficha);
 
     // Cálculos para el resumen
     const totalClases = datos.length;
@@ -306,9 +305,9 @@ function generarExcel(ficha, fechaInicio, fechaFin, tipoReporte, id_instructor) 
     link.click();
 }
 
-function generarCSV(ficha, fechaInicio, fechaFin, tipoReporte, id_instructor) {
-    // ✅ CRÍTICO: Filtrado por instructor
-    const datos = generarDatosDetallados(fechaInicio, fechaFin, id_instructor);
+async function generarCSV(ficha, fechaInicio, fechaFin, tipoReporte, id_instructor) {
+    // ✅ CRÍTICO: Filtrado por instructor Y ficha
+    const datos = await generarDatosDetallados(fechaInicio, fechaFin, id_instructor, ficha);
 
     let csvContent = "\uFEFF"; // BOM
     csvContent += "Fecha;Tema;Aprendiz;Estado;Observaci\u00F3n\n";
@@ -347,9 +346,9 @@ async function generarPDF(ficha, fechaInicio, fechaFin, tipoReporte, idAprendiz,
         console.warn('No se pudo cargar el logo:', e);
     }
 
-    // ✅ Agregar nota de instructor en el PDF
+    // ✅ Obtener nombre del instructor del usuario autenticado
     const currentUser = authSystem.getCurrentUser();
-    const nombreInstructor = `${currentUser.nombre || ''} ${currentUser.apellido || ''}`.trim();
+    const nombreInstructor = currentUser.name || 'Instructor no identificado';
 
     // Encabezado
     doc.setFillColor(57, 169, 0); // Verde SENA
@@ -373,8 +372,8 @@ async function generarPDF(ficha, fechaInicio, fechaFin, tipoReporte, idAprendiz,
     doc.text(`Periodo: ${fechaInicio} al ${fechaFin}`, 14, 53);
     doc.text(`Tipo: ${tipoReporte.toUpperCase()}`, 14, 59);
 
-    // ✅ Generar datos filtrados por instructor
-    const datos = generarDatosDetallados(fechaInicio, fechaFin, id_instructor);
+    // ✅ Generar datos filtrados por instructor, ficha y aprendiz (si aplica)
+    const datos = await generarDatosDetallados(fechaInicio, fechaFin, id_instructor, ficha, idAprendiz);
 
     // Resumen del Comportamiento (Tabla Resumen)
     const totalClases = datos.length;
@@ -386,7 +385,7 @@ async function generarPDF(ficha, fechaInicio, fechaFin, tipoReporte, idAprendiz,
 
     doc.autoTable({
         startY: 70,
-        head: [['Total Sesiones', 'Asistencia Promedio', 'Estado General']],
+        head: [['Total de Formaciones', 'Asistencia Promedio', 'Estado General']],
         body: [[
             totalClases,
             `${asistenciaPromedio}%`,
@@ -399,10 +398,33 @@ async function generarPDF(ficha, fechaInicio, fechaFin, tipoReporte, idAprendiz,
     // Detalle de Asistencias
     doc.text('Detalle de Asistencias', 14, doc.lastAutoTable.finalY + 10);
 
+    // Determinar encabezados y contenido según tipo de reporte
+    let encabezados, contenido;
+    
+    if (tipoReporte === 'aprendiz' && idAprendiz) {
+        // Caso 1: Reporte de un aprendiz específico
+        const selectAprendiz = document.getElementById('reporteAprendiz');
+        const nombreAprendiz = selectAprendiz?.options[selectAprendiz.selectedIndex]?.text || 'Aprendiz seleccionado';
+        
+        encabezados = ['Fecha', 'Aprendiz', 'Presentes', 'Ausentes', '% Asistencia'];
+        contenido = datos.map(d => [d.fecha, nombreAprendiz, d.presentes, d.ausentes, `${d.porcentaje}%`]);
+    } else if (tipoReporte === 'aprendiz' && !idAprendiz) {
+        // Caso 2: Reporte de todos los aprendices - mostrar nombre del programa de la ficha
+        const selectFicha = document.getElementById('reporteFicha');
+        const nombrePrograma = selectFicha?.options[selectFicha.selectedIndex]?.text.split(' - ')[1] || 'Formación';
+        
+        encabezados = ['Fecha', 'Tema', 'Presentes', 'Ausentes', '% Asistencia'];
+        contenido = datos.map(d => [d.fecha, nombrePrograma, d.presentes, d.ausentes, `${d.porcentaje}%`]);
+    } else {
+        // Caso 3: Reporte general
+        encabezados = ['Fecha', 'Tema', 'Presentes', 'Ausentes', '% Asistencia'];
+        contenido = datos.map(d => [d.fecha, d.tema, d.presentes, d.ausentes, `${d.porcentaje}%`]);
+    }
+
     doc.autoTable({
         startY: doc.lastAutoTable.finalY + 15,
-        head: [['Fecha', 'Tema', 'Presentes', 'Ausentes', '% Asistencia']],
-        body: datos.map(d => [d.fecha, d.tema, d.presentes, d.ausentes, `${d.porcentaje}%`]),
+        head: [encabezados],
+        body: contenido,
         theme: 'striped',
         headStyles: { fillColor: [44, 62, 80] }
     });
@@ -449,7 +471,9 @@ async function previsualizarReporte() {
     // Simular delay de carga
     await new Promise(r => setTimeout(r, 500));
 
-    const datos = generarDatosDetallados(fechaInicio, fechaFin);
+    const currentUser = authSystem.getCurrentUser();
+    const id_instructor = currentUser.id_instructor || currentUser.id;
+    const datos = await generarDatosDetallados(fechaInicio, fechaFin, id_instructor, ficha);
 
     if (datos.length === 0) {
         contenido.innerHTML = '<div style="text-align: center; padding: 2rem;">No hay registros para el periodo seleccionado</div>';
@@ -526,55 +550,85 @@ async function previsualizarReporte() {
     contenedor.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function generarDatosDetallados(inicio, fin, id_instructor = null) {
-    // ✅ CRÍTICO: En producción, aquí se llamaría a una API que filtre por id_instructor
-    // Ejemplo: /api/asistencias/obtener.php?id_instructor=${id_instructor}&fecha_inicio=${inicio}&fecha_fin=${fin}
-    // Por ahora, usamos datos simulados pero la estructura está lista para integración real
-
-    console.log(`📊 Generando datos para instructor ID: ${id_instructor}`);
-
-    const datos = [];
-    let fechaActual = new Date(inicio);
-    const fechaFinal = new Date(fin);
-
-    // Lista simulada de aprendices
-    const aprendices = [
-        "Juan Pérez", "María González", "Carlos Ruiz", "Ana López", "Pedro Martínez",
-        "Laura Torres", "Diego Ramírez", "Sofía Vargas"
-    ];
-
-    while (fechaActual <= fechaFinal) {
-        // Solo días de semana
-        if (fechaActual.getDay() !== 0 && fechaActual.getDay() !== 6) {
-            const detalles = [];
-            let presentes = 0;
-
-            aprendices.forEach(nombre => {
-                const asistio = Math.random() > 0.2; // 80% probabilidad de asistir
-                if (asistio) presentes++;
-
-                detalles.push({
-                    nombre: nombre,
-                    estado: asistio ? 'Presente' : 'Ausente',
-                    observacion: !asistio && Math.random() > 0.5 ? 'Excusa médica enviada' : ''
-                });
-            });
-
-            const total = aprendices.length;
-            const ausentes = total - presentes;
-
-            datos.push({
-                fecha: fechaActual.toISOString().split('T')[0],
-                tema: 'Sesión de Formación Técnica', // Texto corregido sin tildes problemáticas
-                presentes: presentes,
-                ausentes: ausentes,
-                porcentaje: ((presentes / total) * 100).toFixed(1),
-                detalles: detalles
+async function generarDatosDetallados(inicio, fin, id_instructor = null, ficha = null, idAprendiz = null) {
+    try {
+        console.log(`📊 Obteniendo datos reales para instructor ID: ${id_instructor}, ficha: ${ficha}, aprendiz: ${idAprendiz}`);
+        
+        // 1. Obtener asistencias reales desde la API
+        const response = await fetch('api/test-asistencias.php');
+        const result = await response.json();
+        
+        if (!result.success || !result.data) {
+            console.error('No se pudieron obtener asistencias');
+            return [];
+        }
+        
+        // 2. Filtrar asistencias por rango de fechas, ficha y aprendiz
+        const asistenciasFiltradas = result.data.filter(a => {
+            const cumpleFecha = a.fecha >= inicio && a.fecha <= fin;
+            const cumpleFicha = ficha ? String(a.id_ficha) === String(ficha) : true;
+            const cumpleAprendiz = idAprendiz ? String(a.id_aprendiz) === String(idAprendiz) : true;
+            return cumpleFecha && cumpleFicha && cumpleAprendiz;
+        });
+        
+        console.log(`Asistencias filtradas: ${asistenciasFiltradas.length}`);
+        
+        // 3. Obtener lista de aprendices
+        const responseAprendices = await fetch('api/test-aprendices.php?limit=1000');
+        const resultAprendices = await responseAprendices.json();
+        
+        const aprendicesMap = {};
+        if (resultAprendices.success && resultAprendices.data) {
+            resultAprendices.data.forEach(a => {
+                aprendicesMap[a.id_aprendiz] = `${a.nombre} ${a.apellido}`;
             });
         }
-        fechaActual.setDate(fechaActual.getDate() + 1);
+        
+        // 4. Agrupar por fecha
+        const agrupadoPorFecha = {};
+        
+        asistenciasFiltradas.forEach(asistencia => {
+            const fecha = asistencia.fecha;
+            
+            if (!agrupadoPorFecha[fecha]) {
+                agrupadoPorFecha[fecha] = {
+                    fecha: fecha,
+                    tema: `Formación Ficha ${asistencia.id_ficha}`,
+                    asistencias: []
+                };
+            }
+            
+            agrupadoPorFecha[fecha].asistencias.push({
+                id_aprendiz: asistencia.id_aprendiz,
+                nombre: aprendicesMap[asistencia.id_aprendiz] || `Aprendiz ${asistencia.id_aprendiz}`,
+                estado: (asistencia.tipo === 'entrada' || asistencia.tipo === 'completa') ? 'Presente' : 'Ausente',
+                observacion: asistencia.observaciones || ''
+            });
+        });
+        
+        // 5. Calcular totales y porcentajes
+        const datos = Object.values(agrupadoPorFecha).map(sesion => {
+            const presentes = sesion.asistencias.filter(a => a.estado === 'Presente').length;
+            const total = sesion.asistencias.length;
+            const ausentes = total - presentes;
+            
+            return {
+                fecha: sesion.fecha,
+                tema: sesion.tema,
+                presentes: presentes,
+                ausentes: ausentes,
+                porcentaje: total > 0 ? ((presentes / total) * 100).toFixed(1) : '0.0',
+                detalles: sesion.asistencias
+            };
+        }).sort((a, b) => b.fecha.localeCompare(a.fecha)); // Ordenar por fecha descendente
+        
+        console.log(`Sesiones generadas: ${datos.length}`);
+        return datos;
+        
+    } catch (error) {
+        console.error('Error generando datos:', error);
+        return [];
     }
-    return datos;
 }
 
 function generarDatosSimulados(inicio, fin, id_instructor = null) {

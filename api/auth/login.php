@@ -11,7 +11,18 @@ try {
     
     // Crear controlador y procesar login
     $controller = new AuthController();
-    echo $controller->login($data);
+    
+    // DEBUG: Log login attempt
+    $logFile = __DIR__ . '/../../login_debug.log';
+    $logEntry = date('Y-m-d H:i:s') . " - Login attempt: " . json_encode($data) . "\n";
+    file_put_contents($logFile, $logEntry, FILE_APPEND);
+    
+    $response = $controller->login($data);
+    
+    // DEBUG: Log response
+    file_put_contents($logFile, date('Y-m-d H:i:s') . " - Response: " . $response . "\n", FILE_APPEND);
+    
+    echo $response;
     
 } catch (Exception $e) {
     // Si algo falla, siempre devolver JSON válido

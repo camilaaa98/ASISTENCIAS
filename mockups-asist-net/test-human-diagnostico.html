@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Test Human.js</title>
+</head>
+
+<body>
+    <h1>Diagnóstico Human.js</h1>
+    <div id="resultado"></div>
+
+    <script src="https://unpkg.com/@vladmandic/human@3.3.5/dist/human.js" crossorigin="anonymous"></script>
+    <script>
+        setTimeout(() => {
+            const resultado = document.getElementById('resultado');
+            let html = '<h2>Estado de Human.js:</h2>';
+
+            html += '<p>typeof Human: ' + typeof Human + '</p>';
+            html += '<p>window.Human: ' + (window.Human ? 'Existe' : 'No existe') + '</p>';
+
+            if (typeof Human !== 'undefined') {
+                html += '<p>Human.constructor: ' + typeof Human.constructor + '</p>';
+                html += '<p>Human.default: ' + typeof Human.default + '</p>';
+                html += '<p>Propiedades: ' + Object.keys(Human).join(', ') + '</p>';
+
+                console.log('Objeto Human completo:', Human);
+                console.log('Tipo de Human:', typeof Human);
+                console.log('Es función:', typeof Human === 'function');
+                console.log('Tiene .default:', Human.default);
+            }
+
+            resultado.innerHTML = html;
+        }, 2000);
+    </script>
+</body>
+
+</html>

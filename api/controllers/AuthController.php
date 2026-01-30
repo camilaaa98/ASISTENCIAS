@@ -24,16 +24,42 @@ class AuthController {
                 return $this->response(400, 'Correo y contraseña son requeridos');
             }
 
-            $sql = "SELECT * FROM usuarios WHERE correo = :correo AND estado = 1";
+            // Modificado: Traer usuario por correo y validar estado en PHP para soportar '1' y 'activo'
+            $sql = "SELECT * FROM usuarios WHERE correo = :correo";
             $stmt = $this->conn->prepare($sql);
             $stmt->execute([':correo' => $data['correo']]);
             
+            // DEBUG SQL
+            $logFile = __DIR__ . '/../../login_debug.log';
+            file_put_contents($logFile, date('Y-m-d H:i:s') . " - SQL Executed: $sql with email: " . $data['correo'] . "\n", FILE_APPEND);
+            
             $usuario = $stmt->fetch();
+
+            // DEBUG
+            if ($usuario) {
+                file_put_contents($logFile, date('Y-m-d H:i:s') . " - User found: " . json_encode($usuario) . "\n", FILE_APPEND);
+                
+                // Validar estado
+                $estadoValido = ($usuario['estado'] == 1 || strtolower($usuario['estado']) === 'activo');
+                if (!$estadoValido) {
+                     file_put_contents($logFile, date('Y-m-d H:i:s') . " - User inactive. State: " . $usuario['estado'] . "\n", FILE_APPEND);
+                     return $this->response(401, 'Usuario inactivo');
+                }
+
+                $verify = password_verify($data['password'], $usuario['password_hash']);
+                $plain = ($data['password'] === $usuario['password_hash']);
+                
+                file_put_contents($logFile, date('Y-m-d H:i:s') . " - Verify: " . ($verify ? 'true' : 'false') . ", Plain: " . ($plain ? 'true' : 'false') . "\n", FILE_APPEND);
+                
+                $passwordValido = $verify || $plain;
+            } else {
+                file_put_contents($logFile, date('Y-m-d H:i:s') . " - User NOT found for email: " . $data['correo'] . "\n", FILE_APPEND);
+                $passwordValido = false;
+            }
 
             if ($usuario) {
                 // Verificar password - aceptar tanto hash como texto plano (para desarrollo)
-                $passwordValido = password_verify($data['password'], $usuario['password_hash']) || 
-                                 $data['password'] === $usuario['password_hash'];
+                // $passwordValido calculated above
                 
                 if ($passwordValido) {
                     // Si es instructor, obtener su id_instructor

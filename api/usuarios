@@ -1,0 +1,49 @@
+<?php
+header('Content-Type: application/json');
+require_once __DIR__ . '/config/Database.php';
+
+try {
+    $db = new Database();
+    $conn = $db->getConnection();
+    
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $query = "SELECT id_usuario, nombre, apellido, correo, rol, estado FROM usuarios";
+        $stmt = $conn->query($query);
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        exit;
+    }
+    
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $data = json_decode(file_get_contents('php://input'), true);
+        
+        // Hash the password
+        $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
+        
+        $query = "INSERT INTO usuarios (nombre, apellido, correo, password_hash, rol, estado) 
+                  VALUES (:nombre, :apellido, :correo, :password_hash, :rol, :estado)";
+        
+        $stmt = $conn->prepare($query);
+        $stmt->execute([
+            ':nombre' => $data['nombre'],
+            ':apellido' => $data['apellido'],
+            ':correo' => $data['correo'],
+            ':password_hash' => $passwordHash,
+            ':rol' => $data['rol'],
+            ':estado' => $data['estado'] ?? 'activo'
+        ]);
+        
+        echo json_encode([
+            'success' => true,
+            'message' => 'Usuario creado exitosamente',
+            'id' => $conn->lastInsertId()
+        ]);
+        exit;
+    }
+    
+} catch (Exception $e) {
+    echo json_encode([
+        'success' => false,
+        'message' => $e->getMessage()
+    ]);
+}
+?>

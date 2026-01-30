@@ -90,9 +90,12 @@ class AuthSystem {
   }
 
   logout() {
+    console.log('Cerrando sesión...');
     this.currentUser = null;
     localStorage.removeItem('asistnet_user');
-    window.location.href = 'index.html';
+    sessionStorage.clear(); // Limpiar también sessionStorage por si acaso
+    // Usar replace para evitar volver atrás
+    window.location.replace('index.html');
   }
 
   redirectToDashboard() {
